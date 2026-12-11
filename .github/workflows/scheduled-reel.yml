@@ -11,7 +11,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      CREATION_ID: "17981057241151047"
+      CREATION_ID: "17981061759151047"
       NOT_BEFORE: "2026-12-12T08:00:00Z"
       GRAPH: https://graph.facebook.com/v27.0
       IG_TOKEN: ${{ secrets.IG_TOKEN }}
