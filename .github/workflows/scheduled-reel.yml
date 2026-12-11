@@ -1,0 +1,38 @@
+# Emberlight cloud scheduler: publishes an Instagram Reel container that igpost.py already uploaded and processed.
+# Runs while Bartu's PC is off. Edit CREATION_ID + cron for the next post. Disables itself after a publish.
+name: scheduled-reel
+on:
+  schedule:
+    - cron: "0 8 12 12 *"   # 2026-12-12 11:00 Turkey (08:00 UTC); GitHub may start it a few minutes late
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CREATION_ID: "17981057241151047"
+      NOT_BEFORE: "2026-12-12T08:00:00Z"
+      GRAPH: https://graph.facebook.com/v27.0
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+    steps:
+      - name: Publish the reel
+        id: pub
+        run: |
+          st=$(curl -s "$GRAPH/$CREATION_ID?fields=status_code&access_token=$IG_TOKEN" | jq -r .status_code)
+          echo "container: $st"
+          now=$(date -u +%s); nb=$(date -u -d "$NOT_BEFORE" +%s)
+          if [ "$now" -lt "$nb" ]; then echo "too early"; exit 0; fi
+          if [ "$st" = "PUBLISHED" ]; then echo "already published"; echo "done=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$st" != "FINISHED" ]; then echo "container not ready ($st)"; exit 1; fi
+          r=$(curl -s -X POST "$GRAPH/$IG_USER_ID/media_publish" -d "creation_id=$CREATION_ID" -d "access_token=$IG_TOKEN")
+          id=$(echo "$r" | jq -r '.id // empty')
+          if [ -z "$id" ]; then echo "publish failed: $(echo "$r" | jq -c .error.message)"; exit 1; fi
+          curl -s "$GRAPH/$id?fields=permalink,timestamp&access_token=$IG_TOKEN" | jq -c .
+          echo "done=1" >> "$GITHUB_OUTPUT"
+      - name: Disable this schedule
+        if: steps.pub.outputs.done == '1'
+        run: gh workflow disable scheduled-reel -R "$GITHUB_REPOSITORY" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
