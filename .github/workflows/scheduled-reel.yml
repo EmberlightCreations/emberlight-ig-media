@@ -3,7 +3,7 @@
 name: scheduled-reel
 on:
   schedule:
-    - cron: "0 8 12 12 *"   # 2026-12-12 11:00 Turkey (08:00 UTC); GitHub may start it a few minutes late
+    - cron: "0 0 31 2 *"   # disabled 12.12: published by hand after GitHub skipped the 11:00 run
   workflow_dispatch:
 permissions:
   actions: write
